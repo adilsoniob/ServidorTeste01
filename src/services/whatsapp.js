@@ -91,10 +91,16 @@ export class WhatsAppService {
   }
 
   initializeAll() {
-    for (const account of this.accounts) {
+    // Inicializa contas sequencialmente com delay para evitar sobrecarga
+    const initNext = (index) => {
+      if (index >= this.accounts.length) return;
+      const account = this.accounts[index];
       account.initialize().catch((err) =>
-        log.error(`[${account.accountLabel}] Falha na inicializa��o autom�tica`, { error: err.message })
+        log.error(`[${account.accountLabel}] Falha na inicialização automática`, { error: err.message })
       );
-    }
+      setTimeout(() => initNext(index + 1), 8000);
+    };
+    initNext(0);
+  }
   }
 }

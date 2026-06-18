@@ -32,9 +32,12 @@ server.listen(config.port, () => {
     painel: `http://localhost:${config.port}/admin`,
     health: `http://localhost:${config.port}/health`,
   });
+  // Inicia apenas a conta 0 automaticamente.
+  // As demais contas (1-4) são iniciadas sob demanda pelo painel.
+  whatsapp.accounts[0]?.initialize()?.catch((err) =>
+    log.error("Falha na inicialização da conta 0", { error: err.message })
+  );
 });
-
-whatsapp.initializeAll();
 
 // Graceful shutdown
 let shuttingDown = false;
