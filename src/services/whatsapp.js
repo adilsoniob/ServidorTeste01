@@ -102,5 +102,4 @@ export class WhatsAppService {
     };
     initNext(0);
   }
-  }
 }
