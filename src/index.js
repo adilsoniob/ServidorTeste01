@@ -1,3 +1,7 @@
+// Configura Puppeteer/Chromium antes de qualquer import
+process.env.PUPPETEER_SKIP_CHROMIUM_DOWNLOAD = "true";
+process.env.PUPPETEER_EXECUTABLE_PATH = process.env.PUPPETEER_EXECUTABLE_PATH || "chromium";
+
 import http from "node:http";
 import { Server as SocketIOServer } from "socket.io";
 
