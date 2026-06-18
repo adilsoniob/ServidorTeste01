@@ -194,7 +194,10 @@ export class WhatsAppSession {
 
   _createClient() {
     return new Client({
-      authStrategy: new LocalAuth({ clientId: this.config.clientId + "-" + this.index }),
+      authStrategy: new LocalAuth({
+        clientId: this.config.clientId + "-" + this.index,
+        dataPath: this.config.sessionFolder,
+      }),
       puppeteer: { headless: true, args: PUPPETEER_ARGS },
     });
   }
@@ -294,7 +297,7 @@ export class WhatsAppSession {
       try {
         const fs = await import("node:fs");
         const path = await import("node:path");
-        const authDir = path.join(process.cwd(), ".wwebjs_auth", `session-${this.config.clientId}-${this.index}`);
+        const authDir = path.join(this.config.sessionFolder, `session-${this.config.clientId}-${this.index}`);
         if (fs.existsSync(authDir)) {
           fs.rmSync(authDir, { recursive: true, force: true });
           log.info(`[${this.accountLabel}] Pasta de autentica��o removida`);
