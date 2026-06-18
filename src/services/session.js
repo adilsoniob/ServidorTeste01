@@ -29,6 +29,7 @@ const PUPPETEER_ARGS = [
   "--disable-sync",
   "--disable-translate",
   "--mute-audio",
+  "--disable-features=HttpsFirstBalancedModeAutoEnable",
 ];
 
 const withTimeout = (promise, ms, label) =>
