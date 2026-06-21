@@ -149,6 +149,15 @@ td{padding:.45rem .4rem;border-bottom:1px solid #1e293b;font-size:.8rem}
 .filters label{font-size:.75rem;color:#94a3b8}
 .msg-count{font-size:.7rem;color:#64748b}
 .prev-next{display:flex;gap:.4rem;margin-top:.5rem}
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.7);display:none;align-items:center;justify-content:center;z-index:999}
+.modal-overlay.active{display:flex}
+.modal-box{background:#1e293b;border-radius:1rem;padding:1.5rem;max-width:360px;width:90%;text-align:center;border:1px solid #334155}
+.modal-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem}
+.modal-header span{font-weight:700;font-size:.9rem}
+.modal-close{background:none;border:none;color:#94a3b8;font-size:1.5rem;cursor:pointer;padding:0;line-height:1}
+.modal-close:hover{color:#fff}
+.modal-body img{width:280px;height:280px;border-radius:12px;background:#fff;padding:8px;margin-bottom:.75rem}
+.modal-body p{font-size:.8rem;color:#94a3b8}
 @media(max-width:768px){.layout{grid-template-columns:1fr}.sidebar{display:none}.content{grid-template-columns:1fr}.accounts-grid{grid-template-columns:1fr}}
 </style>
 </head>
@@ -255,6 +264,23 @@ function statusTag(state) {
   return 'tag-' + (map[state] || 'info');
 }
 
+// ---- QR Modal ----
+
+var lastQrMap = {};
+var modalAcc = -1;
+
+function openQrModal(idx, accounts) {
+  modalAcc = idx;
+  var ac = accounts[idx];
+  document.getElementById("modalTitle").textContent = (ac ? ac.label : "Conta " + (idx+1)) + " - QR Code";
+  document.getElementById("modalQrImg").src = (ac && ac.qr) ? ac.qr : "";
+  document.getElementById("modalQrOverlay").classList.add("active");
+}
+
+function closeQrModal() {
+  document.getElementById("modalQrOverlay").classList.remove("active");
+}
+
 // ---- Render Accounts ----
 
 function renderAccounts(accounts) {
@@ -275,9 +301,7 @@ function renderAccounts(accounts) {
   ).join("");
 
   grid.innerHTML = accounts.map((a, i) => {
-    const qrHtml = (a.qr && a.state === "awaiting_qr")
-      ? '<div class="ac-qr"><img src="' + a.qr + '" alt="QR Code"><p>Escaneie com seu WhatsApp</p></div>'
-      : '';
+    const showQr = a.qr && a.state === "awaiting_qr";
 
     const profileHtml = a.profileName
       ? '<div class="profile-info"><strong>' + escapeHtml(a.profileName) + '</strong><small>' + (a.profileNumber ? '+55 ' + a.profileNumber : '') + '</small></div>'
@@ -304,8 +328,9 @@ function renderAccounts(accounts) {
         (a.reconnectAttempts ? '<div>Tentativas: ' + a.reconnectAttempts + '</div>' : '') +
         lastErr +
       '</div>' +
-      qrHtml +
+      (showQr ? '<div class="ac-qr"><img class="qr-img" data-acc="' + i + '" src="" alt="QR Code"><p>Escaneie com seu WhatsApp</p></div>' : '') +
       '<div class="ac-actions">' +
+        (showQr ? '<button class="btn btn-primary btn-sm" onclick="openQrModal(' + i + ', window._lastAccounts)">QR Code</button>' : '') +
         '<button class="btn btn-primary btn-sm" onclick="acConnect(' + i + ')">Conectar</button>' +
         '<button class="btn btn-warning btn-sm" onclick="acReconnect(' + i + ')">Reconectar</button>' +
         '<button class="btn btn-danger btn-sm" onclick="if(confirm(\'Desconectar ' + a.label + '?\'))acDisconnect(' + i + ')">Desconectar</button>' +
@@ -313,6 +338,18 @@ function renderAccounts(accounts) {
       '</div>' +
     '</div>';
   }).join("");
+
+  // Update QR images only if changed (prevents flicker)
+  document.querySelectorAll(".qr-img").forEach(function(img) {
+    var idx = parseInt(img.dataset.acc);
+    var acc = accounts[idx];
+    if (acc && acc.qr && lastQrMap[idx] !== acc.qr) {
+      img.src = acc.qr;
+      lastQrMap[idx] = acc.qr;
+    }
+  });
+
+  window._lastAccounts = accounts;
 }
 
 function escapeHtml(str) {
@@ -508,5 +545,18 @@ setInterval(loadMessages, 7000);
 setInterval(loadContacts, 12000);
 setInterval(loadLogs, 18000);
 </script>
+
+<div id="modalQrOverlay" class="modal-overlay" onclick="if(event.target===this)closeQrModal()">
+  <div class="modal-box">
+    <div class="modal-header">
+      <span id="modalTitle">QR Code</span>
+      <button class="modal-close" onclick="closeQrModal()">&times;</button>
+    </div>
+    <div class="modal-body">
+      <img id="modalQrImg" src="" alt="QR Code">
+      <p>Escaneie com seu WhatsApp</p>
+    </div>
+  </div>
+</div>
 </body>
 </html>`;

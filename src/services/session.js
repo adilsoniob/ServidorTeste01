@@ -141,6 +141,7 @@ export class WhatsAppSession {
     this.initializing = (async () => {
       try {
         await this._destroyClientSafely();
+        await this._cleanupChromiumLocks();
         const client = this._createClient();
         this._attachHandlers(client);
         this.client = client;
@@ -198,8 +199,24 @@ export class WhatsAppSession {
         clientId: this.config.clientId + "-" + this.index,
         dataPath: this.config.sessionFolder,
       }),
-      puppeteer: { headless: true, args: PUPPETEER_ARGS },
+      puppeteer: { headless: true, args: PUPPETEER_ARGS, protocolTimeout: 120_000 },
     });
+  }
+
+  async _cleanupChromiumLocks() {
+    try {
+      const fs = await import("node:fs");
+      const path = await import("node:path");
+      const sessionDir = path.join(this.config.sessionFolder, `session-${this.config.clientId}-${this.index}`);
+      if (fs.existsSync(sessionDir)) {
+        for (const file of fs.readdirSync(sessionDir)) {
+          if (file.startsWith("Singleton")) {
+            const fp = path.join(sessionDir, file);
+            try { fs.unlinkSync(fp); } catch {}
+          }
+        }
+      }
+    } catch {}
   }
 
   _attachHandlers(client) {

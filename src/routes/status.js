@@ -20,7 +20,11 @@ statusRouter.get("/", (req, res) => {
       reconnectAttempts: 0,
     });
   }
-  const status = whatsapp.getStatus();
+  const accounts = whatsapp.getAccounts();
+  const firstWithQR = accounts.find((a) => a.qr && a.state === "awaiting_qr");
+  const firstConnected = accounts.find((a) => a.state === "connected");
+
+  const status = firstConnected || firstWithQR || accounts[0] || whatsapp.getStatus();
   res.json({
     connected: status.state === "connected",
     status: status.state,
